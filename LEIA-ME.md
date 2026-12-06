@@ -4,7 +4,7 @@ Auditoria defensiva local de Windows 10/11 em PowerShell 5.1. Portátil, sem ins
 
 ## Execução
 
-Copie a pasta inteira para uma unidade local ou USB. Escolha um dos seis lançadores `.cmd` conforme o perfil e as permissões. Execute o lançador ADMIN com **Executar como administrador**; o USER pode ser aberto normalmente. Não há menu nem elevação automática. Os lançadores aplicam `ExecutionPolicy Bypass` só ao processo iniciado; políticas institucionais e controlo de aplicações continuam a prevalecer.
+Copie a pasta inteira para uma unidade local ou USB. O [README no GitHub](https://github.com/f2432/ASAT) inclui um comando para descarregar o kit diretamente para uma pasta escolhida. Escolha um dos seis lançadores `.cmd` conforme o perfil e as permissões. Execute o lançador ADMIN com **Executar como administrador**; o USER pode ser aberto normalmente. Não há menu nem elevação automática. Os lançadores aplicam `ExecutionPolicy Bypass` só ao processo iniciado; políticas institucionais e controlo de aplicações continuam a prevalecer.
 
 | Perfil | Uso | Módulos |
 |---|---|---:|
