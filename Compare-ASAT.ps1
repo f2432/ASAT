@@ -25,6 +25,10 @@ if ($a.inventory.PSObject.Properties['localAdministrators']) { foreach ($m in @(
 if ($b.inventory.PSObject.Properties['localAdministrators']) { foreach ($m in @($b.inventory.localAdministrators)) { $newAdmins[$m.NameHash] = $true } }
 $comparison = [pscustomobject]@{
     schema=2; computer=$b.computer; before=$a.runId; after=$b.runId;
+    beforeBuildId=$(if ($a.PSObject.Properties['buildId']) { $a.buildId } else { $a.toolkitVersion + '+unknown' });
+    afterBuildId=$(if ($b.PSObject.Properties['buildId']) { $b.buildId } else { $b.toolkitVersion + '+unknown' });
+    beforeSourceCommit=$(if ($a.PSObject.Properties['sourceCommit']) { $a.sourceCommit } else { '' });
+    afterSourceCommit=$(if ($b.PSObject.Properties['sourceCommit']) { $b.sourceCommit } else { '' });
     beforeProfile=$a.profile; afterProfile=$b.profile;
     coverageChanged=(@($a.coverage | Where-Object Status -eq 'Assessed').Count -ne @($b.coverage | Where-Object Status -eq 'Assessed').Count);
     databaseChanged=($a.cveVersion -ne $b.cveVersion);

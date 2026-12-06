@@ -1,10 +1,12 @@
-# AETP Security Audit Toolkit (ASAT) 1.1
+# AETP Security Audit Toolkit (ASAT)
 
 ASAT performs local defensive audits on Windows 10 and 11 using PowerShell 5.1. It is portable, needs no installation, and has no external dependencies for its base collection. It does not execute exploits or apply automatic remediation.
 
 ## Running ASAT
 
 Copy the entire folder to a local drive or USB device. The [GitHub README](README.md) provides a direct download link for the portable ZIP. Extract it to your chosen folder, then choose one of the six `.cmd` launchers for the desired profile and permission level. Use **Run as administrator** for ADMIN launchers; USER launchers can be opened normally. There is no menu or automatic elevation. The launchers set `ExecutionPolicy Bypass` only for the PowerShell process they start; organizational policies and application control still apply.
+
+The README offers a fixed stable ZIP and an automatically refreshed current ZIP. Check `VERSION` for the toolkit version and `BUILD-INFO.json` for the exact build ID and source commit. `MANIFEST-SHA256.csv` lists file hashes inside the ZIP; each release also provides a checksum for the whole ZIP. Audit reports include the build ID and source commit. Source checkouts without `BUILD-INFO.json` are marked `+source` in reports.
 
 | Profile | Purpose | Modules |
 |---|---|---:|
@@ -42,7 +44,7 @@ powershell.exe -NoProfile -File .\Update-ASAT.ps1 -ReviewedCatalog .\reviewed-ca
 powershell.exe -NoProfile -File .\Compare-ASAT.ps1 -Before C:\audit1\audit.json -After C:\audit2\audit.json
 ```
 
-This writes `comparison.json` with new, persistent and absent findings, and changes in installed software. An absent finding should be considered resolved only after comparing coverage, profile and CVE catalog versions. The comparison also lists added or removed services and local Administrators when both reports contain those areas. Administrator identities appear only as short hashes; confirm names locally.
+This writes `comparison.json` with both build IDs and source commits, new, persistent and absent findings, and changes in installed software. An absent finding should be considered resolved only after comparing coverage, profile and CVE catalog versions. The comparison also lists added or removed services and local Administrators when both reports contain those areas. Administrator identities appear only as short hashes; confirm names locally.
 
 **Format change:** ASAT 1.1 writes English-language audit schema 2. `Compare-ASAT.ps1` accepts two schema 2 reports. Earlier Portuguese-language schema 1 reports remain readable as JSON, but this comparator does not mix them with schema 2 reports.
 

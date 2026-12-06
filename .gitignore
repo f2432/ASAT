@@ -1,5 +1,6 @@
 # Local audit output and investigation data
 Results/
+dist/
 *.evtx
 *.zip
 .cache/

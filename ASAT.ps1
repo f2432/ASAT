@@ -9,7 +9,17 @@ param(
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
-$script:Version = '1.1.0'
+$script:Version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION') -Raw -Encoding UTF8).Trim()
+if ($script:Version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION must contain a semantic version such as 1.2.0.' }
+$script:BuildId = $script:Version + '+source'
+$script:SourceCommit = ''
+$buildInfoPath = Join-Path $PSScriptRoot 'BUILD-INFO.json'
+if (Test-Path -LiteralPath $buildInfoPath) {
+    $buildInfo = Get-Content -LiteralPath $buildInfoPath -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($buildInfo.toolkitVersion -ne $script:Version -or $buildInfo.commit -notmatch '^[0-9a-f]{40}$') { throw 'BUILD-INFO.json does not match this toolkit.' }
+    $script:BuildId = [string]$buildInfo.buildId
+    $script:SourceCommit = [string]$buildInfo.commit
+}
 $script:Started = Get-Date
 $script:Results = New-Object System.Collections.ArrayList
 $script:Coverage = New-Object System.Collections.ArrayList
@@ -74,7 +84,7 @@ function Save-Json {
 }
 function Export-Partial {
     $state = [pscustomobject]@{
-        schema=2; toolkitVersion=$script:Version; runId=$script:RunId;
+        schema=2; toolkitVersion=$script:Version; buildId=$script:BuildId; sourceCommit=$script:SourceCommit; runId=$script:RunId;
         computer=$env:COMPUTERNAME; profile=$AuditProfile; mode=$Mode;
         started=$script:Started.ToString('o'); updated=(Get-Date).ToString('o');
         rulesVersion=$script:Rules.version; cveVersion=$script:Cves.version;
@@ -310,13 +320,13 @@ $findings | Export-Csv -LiteralPath (Join-Path $script:RunDir 'findings.csv') -N
 $coverage | Export-Csv -LiteralPath (Join-Path $script:RunDir 'coverage.csv') -NoTypeInformation -Encoding UTF8
 $real = @($findings | Where-Object { $_.Type -ne 'Coverage' })
 $priority = @($real | Where-Object { $_.Severity -in @('Critical','High','Medium') })
-$lines = @("ASAT $script:Version | $AuditProfile/$Mode", "Computer: $env:COMPUTERNAME", "Started: $($script:Started.ToString('o'))", "Modules assessed: $(@($coverage | Where-Object Status -eq 'Assessed').Count)/$($coverage.Count)", "Coverage gaps: $(@($coverage | Where-Object Status -ne 'Assessed').Count)", "Priority findings: $($priority.Count)", "CVE catalog: $($script:Cves.version), updated $($script:Cves.updated)", 'No findings does not prove security.', '')
+$lines = @("ASAT $script:BuildId | $AuditProfile/$Mode", "Source commit: $script:SourceCommit", "Computer: $env:COMPUTERNAME", "Started: $($script:Started.ToString('o'))", "Modules assessed: $(@($coverage | Where-Object Status -eq 'Assessed').Count)/$($coverage.Count)", "Coverage gaps: $(@($coverage | Where-Object Status -ne 'Assessed').Count)", "Priority findings: $($priority.Count)", "CVE catalog: $($script:Cves.version), updated $($script:Cves.updated)", 'No findings does not prove security.', '')
 foreach ($item in $priority) { $lines += ('[{0}] {1}: {2} | {3}' -f $item.Severity,$item.Module,$item.Title,$item.Recommendation) }
 $lines | Set-Content -LiteralPath (Join-Path $script:RunDir 'recommendations.txt') -Encoding UTF8
 $coverageRows = ($coverage | ForEach-Object { '<tr><td>'+ (Html $_.Module) +'</td><td>'+ (Html $_.Status) +'</td><td>'+ $_.Checks +'</td><td>'+ $_.Errors +'</td></tr>' }) -join "`n"
 $findingRows = ($findings | ForEach-Object { '<tr><td>'+ (Html $_.Id) +'</td><td>'+ (Html $_.Severity) +'</td><td>'+ (Html $_.Confidence) +'</td><td>'+ (Html $_.Type) +'</td><td>'+ (Html $_.Title) +'</td><td>'+ (Html $_.Evidence) +'</td><td>'+ (Html $_.Product) +'</td><td>'+ (Html $_.InstalledVersion) +'</td><td>'+ (Html $_.FixedVersion) +'</td><td>'+ (Html $_.CVE) +'</td><td>'+ (Html $_.CVSS) +'</td><td>'+ (Html $_.KEV) +'</td><td>'+ (Html $_.EPSS) +'</td><td>'+ (Html $_.Recommendation) +'</td><td>'+ (Html $_.Reference) +'</td></tr>' }) -join "`n"
 $html = @"
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASAT - Audit</title><style>body{font:16px/1.5 Segoe UI,Arial,sans-serif;max-width:1200px;margin:auto;padding:2rem;color:#1b2633;background:#f6f8fb}h1,h2{color:#123c55}.card{background:white;border:1px solid #d5dfe6;border-radius:10px;padding:1.2rem;margin:1rem 0}table{border-collapse:collapse;width:100%;background:white}th,td{text-align:left;padding:.6rem;border-bottom:1px solid #dce5eb;vertical-align:top}th{background:#e8f0f5}.note{border-left:4px solid #b45309;padding:1rem;background:#fff8e8;overflow-wrap:anywhere}td{overflow-wrap:anywhere}.wide{overflow-x:auto}</style></head><body><h1>AETP Security Audit Toolkit</h1><div class="card"><strong>$(Html $env:COMPUTERNAME)</strong> · $(Html $AuditProfile) / $(Html $Mode)<br>$(Html ($script:Started.ToString('o'))) · Version $(Html $script:Version)<br>CVE catalog: $(Html $script:Cves.version), updated $(Html $script:Cves.updated)</div><p class="note">Coverage shows what could be queried. No alerts does not prove security. CVEs require confirmation of vendor conditions.</p><h2>Coverage</h2><table><thead><tr><th>Module</th><th>Status</th><th>Checks</th><th>Errors</th></tr></thead><tbody>$coverageRows</tbody></table><h2>Findings ($($findings.Count))</h2><div class="wide"><table><thead><tr><th>ID</th><th>Severity</th><th>Confidence</th><th>Type</th><th>Finding</th><th>Evidence</th><th>Product</th><th>Installed</th><th>Fixed</th><th>CVE</th><th>CVSS</th><th>KEV</th><th>EPSS</th><th>Recommendation</th><th>Reference</th></tr></thead><tbody>$findingRows</tbody></table></div></body></html>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASAT - Audit</title><style>body{font:16px/1.5 Segoe UI,Arial,sans-serif;max-width:1200px;margin:auto;padding:2rem;color:#1b2633;background:#f6f8fb}h1,h2{color:#123c55}.card{background:white;border:1px solid #d5dfe6;border-radius:10px;padding:1.2rem;margin:1rem 0}table{border-collapse:collapse;width:100%;background:white}th,td{text-align:left;padding:.6rem;border-bottom:1px solid #dce5eb;vertical-align:top}th{background:#e8f0f5}.note{border-left:4px solid #b45309;padding:1rem;background:#fff8e8;overflow-wrap:anywhere}td{overflow-wrap:anywhere}.wide{overflow-x:auto}</style></head><body><h1>AETP Security Audit Toolkit</h1><div class="card"><strong>$(Html $env:COMPUTERNAME)</strong> · $(Html $AuditProfile) / $(Html $Mode)<br>$(Html ($script:Started.ToString('o'))) · Build $(Html $script:BuildId)<br>Source commit: $(Html $script:SourceCommit)<br>CVE catalog: $(Html $script:Cves.version), updated $(Html $script:Cves.updated)</div><p class="note">Coverage shows what could be queried. No alerts does not prove security. CVEs require confirmation of vendor conditions.</p><h2>Coverage</h2><table><thead><tr><th>Module</th><th>Status</th><th>Checks</th><th>Errors</th></tr></thead><tbody>$coverageRows</tbody></table><h2>Findings ($($findings.Count))</h2><div class="wide"><table><thead><tr><th>ID</th><th>Severity</th><th>Confidence</th><th>Type</th><th>Finding</th><th>Evidence</th><th>Product</th><th>Installed</th><th>Fixed</th><th>CVE</th><th>CVSS</th><th>KEV</th><th>EPSS</th><th>Recommendation</th><th>Reference</th></tr></thead><tbody>$findingRows</tbody></table></div></body></html>
 "@
 $html | Set-Content -LiteralPath (Join-Path $script:RunDir 'report.html') -Encoding UTF8
 $manifest = @(Get-ChildItem -LiteralPath $script:RunDir -File -Recurse | Where-Object Name -ne 'SHA256.csv' | ForEach-Object { [pscustomobject]@{Path=$_.FullName.Substring($script:RunDir.Length+1); SHA256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash; Bytes=$_.Length} })

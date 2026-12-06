@@ -8,13 +8,26 @@ Read the [user guide](USER-GUIDE.md) before running ASAT on a real computer.
 
 ## Get ASAT
 
-### [⬇ Download ASAT for Windows (portable ZIP)](https://github.com/f2432/ASAT/releases/latest/download/ASAT-portable.zip)
+Choose a download:
 
-1. Download the ZIP using the link above.
+| Channel | Download | When it changes |
+|---|---|---|
+| Stable | [ASAT portable ZIP](https://github.com/f2432/ASAT/releases/latest/download/ASAT-portable.zip) | Only when a new version tag is published |
+| Current | [ASAT current ZIP](https://github.com/f2432/ASAT/releases/download/current/ASAT-current.zip) | Automatically after each change merged into `main` |
+
+Stable is the recommended choice for routine audits. Current is a preview of the latest source and may change without a version number change.
+
+1. Download the ZIP for your chosen channel.
 2. In Windows File Explorer, right-click the ZIP and choose **Extract All**. Select the folder or USB drive where you want ASAT.
 3. Open the extracted `ASAT` folder and choose a launcher below.
 
-There is no installer and no command to type. Downloading and extracting the ZIP do not start an audit. The [latest release page](https://github.com/f2432/ASAT/releases/latest) also provides the package checksum.
+There is no installer and no command to type. Downloading and extracting the ZIP do not start an audit. The [releases page](https://github.com/f2432/ASAT/releases) provides checksums for both channels.
+
+## Identify the exact build
+
+`VERSION` is the single source of the toolkit version. Every published ZIP also contains `BUILD-INFO.json` with the channel, build ID, full source commit and build time, plus `MANIFEST-SHA256.csv` with hashes of its files. The ZIP has a separate `.sha256` checksum next to it on the release page. Audit reports record the build ID and source commit.
+
+A stable ZIP keeps its version and contents. A current ZIP is rebuilt after each `main` push and uses a build ID such as `1.2.0+g123456789abc`. Changing `VERSION` and publishing the matching `v1.2.0` tag creates a new stable ZIP. The [packaging workflow](.github/workflows/package.yml) validates and publishes both channels.
 
 ## Run an audit
 
