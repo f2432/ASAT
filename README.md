@@ -6,34 +6,15 @@ ASAT does not run exploits or apply automatic fixes. Rules and CVE data are sepa
 
 Read the [user guide](USER-GUIDE.md) before running ASAT on a real computer.
 
-## Download to a chosen folder
+## Get ASAT
 
-Open **Windows PowerShell** on the target computer and paste the complete block below. By default, ASAT is placed in an `ASAT` folder under the current user's profile. To choose another location, replace the first line with an absolute path, such as `$Destination = 'D:\Tools\ASAT'`. The destination folder must not already exist. Downloading does not start an audit.
+### [⬇ Download ASAT for Windows (portable ZIP)](https://github.com/f2432/ASAT/releases/latest/download/ASAT-portable.zip)
 
-```powershell
-& {
-    $Destination = Join-Path $env:USERPROFILE 'ASAT'
-    if (-not [IO.Path]::IsPathRooted($Destination)) { throw 'Use an absolute destination path.' }
-    if (Test-Path -LiteralPath $Destination) { throw "Destination already exists: $Destination" }
-    $Parent = Split-Path -Parent $Destination
-    New-Item -ItemType Directory -Path $Parent -Force -ErrorAction Stop | Out-Null
-    $Temporary = Join-Path $Parent ('.ASAT-download-' + [guid]::NewGuid().ToString('N'))
-    try {
-        New-Item -ItemType Directory -Path $Temporary -ErrorAction Stop | Out-Null
-        $Archive = Join-Path $Temporary 'ASAT.zip'
-        Invoke-WebRequest -Uri 'https://github.com/f2432/ASAT/archive/refs/heads/main.zip' -OutFile $Archive -UseBasicParsing -ErrorAction Stop
-        Expand-Archive -LiteralPath $Archive -DestinationPath $Temporary -ErrorAction Stop
-        $Source = Join-Path $Temporary 'ASAT-main'
-        if (-not (Test-Path -LiteralPath (Join-Path $Source 'ASAT.ps1'))) { throw 'The downloaded archive does not contain ASAT.ps1.' }
-        Move-Item -LiteralPath $Source -Destination $Destination -ErrorAction Stop
-        Write-Host "ASAT is ready at $Destination"
-    } finally {
-        if (Test-Path -LiteralPath $Temporary) { Remove-Item -LiteralPath $Temporary -Recurse -Force -ErrorAction SilentlyContinue }
-    }
-}
-```
+1. Download the ZIP using the link above.
+2. In Windows File Explorer, right-click the ZIP and choose **Extract All**. Select the folder or USB drive where you want ASAT.
+3. Open the extracted `ASAT` folder and choose a launcher below.
 
-The command uses HTTPS and downloads the current `main` branch. It needs an internet connection and does not override system or organizational security controls. An existing destination is left untouched.
+There is no installer and no command to type. Downloading and extracting the ZIP do not start an audit. The [latest release page](https://github.com/f2432/ASAT/releases/latest) also provides the package checksum.
 
 ## Run an audit
 

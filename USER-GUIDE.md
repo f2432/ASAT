@@ -4,7 +4,7 @@ ASAT performs local defensive audits on Windows 10 and 11 using PowerShell 5.1. 
 
 ## Running ASAT
 
-Copy the entire folder to a local drive or USB device. The [GitHub README](README.md) provides a PowerShell command to download the toolkit directly to a chosen folder. Choose one of the six `.cmd` launchers for the desired profile and permission level. Use **Run as administrator** for ADMIN launchers; USER launchers can be opened normally. There is no menu or automatic elevation. The launchers set `ExecutionPolicy Bypass` only for the PowerShell process they start; organizational policies and application control still apply.
+Copy the entire folder to a local drive or USB device. The [GitHub README](README.md) provides a direct download link for the portable ZIP. Extract it to your chosen folder, then choose one of the six `.cmd` launchers for the desired profile and permission level. Use **Run as administrator** for ADMIN launchers; USER launchers can be opened normally. There is no menu or automatic elevation. The launchers set `ExecutionPolicy Bypass` only for the PowerShell process they start; organizational policies and application control still apply.
 
 | Profile | Purpose | Modules |
 |---|---|---:|
