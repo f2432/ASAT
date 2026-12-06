@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "version": "2026-12-06.1",
+  "updated": "2026-12-06",
+  "rules": [
+    {"id":"UPD-STALE","title":"Histórico sem atualização recente","severity":"Moderada","recommendation":"Consultar o Windows Update e o catálogo de atualizações aplicáveis.","reference":"https://support.microsoft.com/windows/windows-update"},
+    {"id":"UPD-REBOOT","title":"Reinício pendente após atualização","severity":"Baixa","recommendation":"Agendar um reinício após guardar o trabalho.","reference":"https://support.microsoft.com/windows/windows-update"},
+    {"id":"AV-NONE","title":"Nenhum antivírus comunicado ao Centro de Segurança","severity":"Elevada","recommendation":"Confirmar a solução de proteção instalada e o respetivo estado.","reference":"https://learn.microsoft.com/defender-endpoint/"},
+    {"id":"AV-REALTIME","title":"Proteção em tempo real desativada","severity":"Elevada","recommendation":"Rever a política e ativar a proteção em tempo real se apropriado.","reference":"https://learn.microsoft.com/defender-endpoint/"},
+    {"id":"FW-OFF","title":"Perfil de firewall desativado","severity":"Elevada","recommendation":"Rever a política de firewall do perfil indicado.","reference":"https://learn.microsoft.com/windows/security/operating-system-security/network-security/windows-firewall/"},
+    {"id":"ENC-SYSTEM","title":"Proteção BitLocker inativa no volume do sistema","severity":"Moderada","recommendation":"Avaliar a encriptação do dispositivo e a gestão segura da chave de recuperação.","reference":"https://learn.microsoft.com/windows/security/operating-system-security/data-protection/bitlocker/"},
+    {"id":"UAC-OFF","title":"Controlo de Conta de Utilizador desativado","severity":"Elevada","recommendation":"Rever a política UAC da organização.","reference":"https://learn.microsoft.com/windows/security/application-security/application-control/user-account-control/"},
+    {"id":"SMB1-ON","title":"SMBv1 ativo","severity":"Elevada","recommendation":"Confirmar dependências e desativar SMBv1 através do processo de alteração autorizado.","reference":"https://learn.microsoft.com/windows-server/storage/file-server/troubleshoot/detect-enable-and-disable-smbv1-v2-v3"},
+    {"id":"RDP-NLA","title":"RDP ativo sem autenticação ao nível da rede","severity":"Elevada","recommendation":"Rever a necessidade de RDP e exigir NLA.","reference":"https://learn.microsoft.com/windows-server/remote/remote-desktop-services/"},
+    {"id":"REMOTE-WINRM","title":"WinRM em execução","severity":"Baixa","recommendation":"Confirmar que o acesso remoto é necessário e está limitado.","reference":"https://learn.microsoft.com/windows/win32/winrm/portal"},
+    {"id":"ADMIN-MANY","title":"Vários administradores locais","severity":"Moderada","recommendation":"Rever membros e reduzir privilégios desnecessários.","reference":"https://learn.microsoft.com/windows/security/identity-protection/access-control/local-accounts"},
+    {"id":"ACCOUNT-NOPASS","title":"Conta ativa sem requisito de palavra-passe","severity":"Elevada","recommendation":"Rever a política de autenticação das contas locais.","reference":"https://learn.microsoft.com/windows/security/identity-protection/access-control/local-accounts"},
+    {"id":"HOSTS-ENTRIES","title":"Ficheiro hosts com entradas ativas","severity":"Baixa","recommendation":"Rever manualmente as entradas e confirmar a sua finalidade.","reference":"https://learn.microsoft.com/windows-server/networking/dns/"},
+    {"id":"AUTH-FAILURES","title":"Muitas falhas de autenticação recentes","severity":"Moderada","recommendation":"Rever os eventos 4625, origem e contexto.","reference":"https://learn.microsoft.com/windows/security/threat-protection/auditing/event-4625"},
+    {"id":"IOC-SERVICE","title":"Instalações de serviços recentes","severity":"Baixa","recommendation":"Confirmar se as instalações correspondem a alterações autorizadas.","reference":"https://learn.microsoft.com/windows-server/administration/windows-commands/sc-create"}
+  ]
+}

@@ -1,0 +1,12 @@
+# Resultados locais e dados de investigação
+Resultados/
+*.evtx
+*.zip
+.cache/
+*.tmp
+*.new
+MANIFESTO-SHA256.csv
+
+# Ficheiros temporários do sistema
+Thumbs.db
+Desktop.ini
