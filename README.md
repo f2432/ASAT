@@ -1,40 +1,50 @@
 # AETP Security Audit Toolkit (ASAT)
 
-Ferramenta portátil de auditoria defensiva local para Windows 10/11, em PowerShell 5.1. Inclui 25 módulos, perfis Rápida, Completa e Investigação, e lançadores separados para ADMIN e USER. Gera relatórios HTML, CSV, JSON e TXT com indicação de cobertura e hashes SHA-256 dos resultados.
+ASAT is a portable local defensive audit toolkit for Windows 10 and 11, written for PowerShell 5.1. It has 25 modules, Quick, Full and Investigation profiles, and separate ADMIN and USER launchers. It writes HTML, CSV, JSON and TXT reports with explicit coverage information and SHA-256 hashes of the output files.
 
-O ASAT não executa exploits nem faz correções automáticas. As bases de regras e CVE ficam separadas do motor. **O catálogo CVE distribuído está vazio** até serem importadas correspondências de produto e versão revistas; a ausência de alertas CVE não prova ausência de vulnerabilidades.
+ASAT does not run exploits or apply automatic fixes. Rules and CVE data are separate from the audit engine. **The distributed CVE catalog is empty** until reviewed product and version matches are imported. No CVE alert does not mean no vulnerabilities.
 
-Consulte [as instruções, o processo de atualização e as limitações](LEIA-ME.md) antes de usar em equipamentos reais.
+Read the [user guide](USER-GUIDE.md) before running ASAT on a real computer.
 
-## Início rápido
+## Download to a chosen folder
 
-Abra **Windows PowerShell** no computador onde pretende usar o ASAT e cole o bloco completo. Por defeito, descarrega para a pasta `ASAT` do utilizador atual. Para escolher outro destino, substitua a primeira linha por um caminho absoluto, por exemplo `$Destino = 'D:\Ferramentas\ASAT'`. A pasta final tem de estar livre; o comando não substitui uma instalação existente nem executa a auditoria automaticamente.
+Open **Windows PowerShell** on the target computer and paste the complete block below. By default, ASAT is placed in an `ASAT` folder under the current user's profile. To choose another location, replace the first line with an absolute path, such as `$Destination = 'D:\Tools\ASAT'`. The destination folder must not already exist. Downloading does not start an audit.
 
 ```powershell
 & {
-    $Destino = Join-Path $env:USERPROFILE 'ASAT'
-    if (-not [IO.Path]::IsPathRooted($Destino)) { throw 'Use um caminho absoluto para o destino.' }
-    if (Test-Path -LiteralPath $Destino) { throw "O destino já existe: $Destino" }
-    $PastaPai = Split-Path -Parent $Destino
-    New-Item -ItemType Directory -Path $PastaPai -Force -ErrorAction Stop | Out-Null
-    $Temporario = Join-Path $PastaPai ('.ASAT-download-' + [guid]::NewGuid().ToString('N'))
+    $Destination = Join-Path $env:USERPROFILE 'ASAT'
+    if (-not [IO.Path]::IsPathRooted($Destination)) { throw 'Use an absolute destination path.' }
+    if (Test-Path -LiteralPath $Destination) { throw "Destination already exists: $Destination" }
+    $Parent = Split-Path -Parent $Destination
+    New-Item -ItemType Directory -Path $Parent -Force -ErrorAction Stop | Out-Null
+    $Temporary = Join-Path $Parent ('.ASAT-download-' + [guid]::NewGuid().ToString('N'))
     try {
-        New-Item -ItemType Directory -Path $Temporario -ErrorAction Stop | Out-Null
-        $Arquivo = Join-Path $Temporario 'ASAT.zip'
-        Invoke-WebRequest -Uri 'https://github.com/f2432/ASAT/archive/refs/heads/main.zip' -OutFile $Arquivo -UseBasicParsing -ErrorAction Stop
-        Expand-Archive -LiteralPath $Arquivo -DestinationPath $Temporario -ErrorAction Stop
-        $Origem = Join-Path $Temporario 'ASAT-main'
-        if (-not (Test-Path -LiteralPath (Join-Path $Origem 'ASAT.ps1'))) { throw 'O arquivo descarregado não contém o ASAT esperado.' }
-        Move-Item -LiteralPath $Origem -Destination $Destino -ErrorAction Stop
-        Write-Host "ASAT pronto em $Destino"
+        New-Item -ItemType Directory -Path $Temporary -ErrorAction Stop | Out-Null
+        $Archive = Join-Path $Temporary 'ASAT.zip'
+        Invoke-WebRequest -Uri 'https://github.com/f2432/ASAT/archive/refs/heads/main.zip' -OutFile $Archive -UseBasicParsing -ErrorAction Stop
+        Expand-Archive -LiteralPath $Archive -DestinationPath $Temporary -ErrorAction Stop
+        $Source = Join-Path $Temporary 'ASAT-main'
+        if (-not (Test-Path -LiteralPath (Join-Path $Source 'ASAT.ps1'))) { throw 'The downloaded archive does not contain ASAT.ps1.' }
+        Move-Item -LiteralPath $Source -Destination $Destination -ErrorAction Stop
+        Write-Host "ASAT is ready at $Destination"
     } finally {
-        if (Test-Path -LiteralPath $Temporario) { Remove-Item -LiteralPath $Temporario -Recurse -Force -ErrorAction SilentlyContinue }
+        if (Test-Path -LiteralPath $Temporary) { Remove-Item -LiteralPath $Temporary -Recurse -Force -ErrorAction SilentlyContinue }
     }
 }
 ```
 
-Depois, abra um dos seis ficheiros `.cmd` na pasta escolhida. Os lançadores ADMIN exigem **Executar como administrador**; os USER abrem normalmente. Os relatórios são gravados em `Resultados/` dentro dessa pasta. A descarga requer Internet e transfere o estado atual do ramo `main` através de HTTPS. As políticas de segurança do computador continuam a aplicar-se.
+The command uses HTTPS and downloads the current `main` branch. It needs an internet connection and does not override system or organizational security controls. An existing destination is left untouched.
 
-## Estado da validação
+## Run an audit
 
-A sintaxe dos três scripts foi verificada no PowerShell 5.1. Os perfis USER foram ensaiados num Windows com acesso limitado a várias APIs do sistema. Os perfis ADMIN e a exportação EVTX ainda requerem validação operacional. Consulte os detalhes no [LEIA-ME](LEIA-ME.md).
+Open one of the six `.cmd` files in the destination folder. Use **Run as administrator** for an ADMIN launcher; USER launchers can be opened normally. Reports are written to `Results/` inside the ASAT folder.
+
+| Profile | USER launcher | ADMIN launcher |
+|---|---|---|
+| Quick | `01_Quick_USER.cmd` | `01_Quick_ADMIN.cmd` |
+| Full | `02_Full_USER.cmd` | `02_Full_ADMIN.cmd` |
+| Investigation | `03_Investigation_USER.cmd` | `03_Investigation_ADMIN.cmd` |
+
+## Validation status
+
+The three scripts passed the PowerShell 5.1 syntax parser. USER profiles were exercised on a Windows system with restricted access to several system APIs. ADMIN execution and EVTX export still need operational validation. See the [user guide](USER-GUIDE.md) for limitations.

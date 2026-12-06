@@ -1,12 +1,12 @@
-# Resultados locais e dados de investigação
-Resultados/
+# Local audit output and investigation data
+Results/
 *.evtx
 *.zip
 .cache/
 *.tmp
 *.new
-MANIFESTO-SHA256.csv
+MANIFEST-SHA256.csv
 
-# Ficheiros temporários do sistema
+# Temporary system files
 Thumbs.db
 Desktop.ini

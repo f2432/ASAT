@@ -5,19 +5,19 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $source = (Resolve-Path -LiteralPath $ReviewedCatalog).Path
 $catalog = Get-Content -LiteralPath $source -Raw -Encoding UTF8 | ConvertFrom-Json
-if ($catalog.schema -ne 1 -or $null -eq $catalog.entries) { throw 'Catálogo incompatível. Esperado schema=1 e entries.' }
+if ($catalog.schema -ne 1 -or $null -eq $catalog.entries) { throw 'Incompatible catalog. Expected schema=1 and entries.' }
 $ids = @{}
 foreach ($e in @($catalog.entries)) {
     foreach ($field in @('cve','publisher','product','minVersion','fixedVersion','severity','reference')) {
-        if (-not $e.$field) { throw ('Campo em falta: ' + $field) }
+        if (-not $e.$field) { throw ('Missing field: ' + $field) }
     }
-    if ($e.cve -notmatch '^CVE-\d{4}-\d{4,}$') { throw ('CVE inválida: ' + $e.cve) }
-    if ($e.severity -notin @('Critica','Elevada','Moderada','Baixa')) { throw ('Gravidade inválida: ' + $e.severity) }
-    if ($e.reference -notmatch '^https://') { throw ('Referência HTTPS obrigatória: ' + $e.cve) }
-    try { $min = [version]$e.minVersion; $fixed = [version]$e.fixedVersion } catch { throw ('Versão inválida: ' + $e.cve) }
-    if ($min -ge $fixed) { throw ('Intervalo inválido: ' + $e.cve) }
+    if ($e.cve -notmatch '^CVE-\d{4}-\d{4,}$') { throw ('Invalid CVE: ' + $e.cve) }
+    if ($e.severity -notin @('Critical','High','Medium','Low')) { throw ('Invalid severity: ' + $e.severity) }
+    if ($e.reference -notmatch '^https://') { throw ('HTTPS reference required: ' + $e.cve) }
+    try { $min = [version]$e.minVersion; $fixed = [version]$e.fixedVersion } catch { throw ('Invalid version: ' + $e.cve) }
+    if ($min -ge $fixed) { throw ('Invalid version range: ' + $e.cve) }
     $key = "$($e.cve)|$($e.publisher)|$($e.product)|$($e.minVersion)|$($e.fixedVersion)"
-    if ($ids.ContainsKey($key)) { throw ('Entrada duplicada: ' + $key) }
+    if ($ids.ContainsKey($key)) { throw ('Duplicate entry: ' + $key) }
     $ids[$key] = $true
 }
 if ($RefreshKEV) {
@@ -33,4 +33,4 @@ $temporary = $target + '.new'
 $catalog | ConvertTo-Json -Depth 10 | Set-Content -LiteralPath $temporary -Encoding UTF8
 Get-Content -LiteralPath $temporary -Raw -Encoding UTF8 | ConvertFrom-Json | Out-Null
 Move-Item -LiteralPath $temporary -Destination $target -Force
-Write-Host ('Catálogo validado e atualizado: ' + $target + ' | ' + @($catalog.entries).Count + ' entradas')
+Write-Host ('Catalog validated and updated: ' + $target + ' | ' + @($catalog.entries).Count + ' entries')
