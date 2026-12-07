@@ -46,7 +46,7 @@ powershell.exe -NoProfile -File .\Compare-ASAT.ps1 -Before C:\audit1\audit.json 
 
 This writes `comparison.json` with both build IDs and source commits, new, persistent and absent findings, and changes in installed software. An absent finding should be considered resolved only after comparing coverage, profile and CVE catalog versions. The comparison also lists added or removed services and local Administrators when both reports contain those areas. Administrator identities appear only as short hashes; confirm names locally.
 
-**Format change:** ASAT 1.1 writes English-language audit schema 2. `Compare-ASAT.ps1` accepts two schema 2 reports. Earlier Portuguese-language schema 1 reports remain readable as JSON, but this comparator does not mix them with schema 2 reports.
+**Report format:** ASAT writes English-language audit schema 2. `Compare-ASAT.ps1` accepts two schema 2 reports. Earlier Portuguese-language schema 1 reports remain readable as JSON, but this comparator does not mix them with schema 2 reports.
 
 ## Explicit event-log collection
 

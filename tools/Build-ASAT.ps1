@@ -10,7 +10,7 @@ Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $sourceRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $version = (Get-Content -LiteralPath (Join-Path $sourceRoot 'VERSION') -Raw -Encoding UTF8).Trim()
-if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION must contain a semantic version such as 1.2.0.' }
+if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION must contain a semantic version such as 0.1.0.' }
 $commit = $Commit.ToLowerInvariant()
 $buildId = if ($Channel -eq 'current') { $version + '+g' + $commit.Substring(0,12) } else { $version }
 $assetName = if ($Channel -eq 'current') { 'ASAT-current.zip' } else { 'ASAT-portable.zip' }

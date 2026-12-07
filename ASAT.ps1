@@ -10,7 +10,7 @@ param(
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
 $script:Version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION') -Raw -Encoding UTF8).Trim()
-if ($script:Version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION must contain a semantic version such as 1.2.0.' }
+if ($script:Version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION must contain a semantic version such as 0.1.0.' }
 $script:BuildId = $script:Version + '+source'
 $script:SourceCommit = ''
 $buildInfoPath = Join-Path $PSScriptRoot 'BUILD-INFO.json'

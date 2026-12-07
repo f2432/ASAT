@@ -27,7 +27,7 @@ There is no installer and no command to type. Downloading and extracting the ZIP
 
 `VERSION` is the single source of the toolkit version. Every published ZIP also contains `BUILD-INFO.json` with the channel, build ID, full source commit and build time, plus `MANIFEST-SHA256.csv` with hashes of its files. The ZIP has a separate `.sha256` checksum next to it on the release page. Audit reports record the build ID and source commit.
 
-A stable ZIP keeps its version and contents. A current ZIP is rebuilt after each `main` push and uses a build ID such as `1.2.0+g123456789abc`. Changing `VERSION` and publishing the matching `v1.2.0` tag creates a new stable ZIP. The [packaging workflow](.github/workflows/package.yml) validates and publishes both channels.
+A stable ZIP keeps its version and contents. A current ZIP is rebuilt after each `main` push and uses a build ID such as `0.1.0+g123456789abc`. Changing `VERSION` and publishing the matching `v0.1.0` tag creates a new stable ZIP. The [packaging workflow](.github/workflows/package.yml) validates and publishes both channels.
 
 ## Run an audit
 
