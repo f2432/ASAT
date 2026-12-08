@@ -58,6 +58,7 @@ jobs:
           $destination = Join-Path $env:RUNNER_TEMP 'asat-package-check'
           Expand-Archive -LiteralPath $archive -DestinationPath $destination -ErrorAction Stop
           $folder = Join-Path $destination 'ASAT'
+          if (-not (Test-Path -LiteralPath (Join-Path $folder 'LICENSE') -PathType Leaf)) { throw 'MIT license is missing from package.' }
           $build = Get-Content -LiteralPath (Join-Path $folder 'BUILD-INFO.json') -Raw -Encoding UTF8 | ConvertFrom-Json
           if ($build.commit -ne $env:GITHUB_SHA.ToLowerInvariant()) { throw 'Build commit mismatch.' }
           $rows = @(Import-Csv -LiteralPath (Join-Path $folder 'MANIFEST-SHA256.csv'))

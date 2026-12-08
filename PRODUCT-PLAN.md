@@ -121,6 +121,7 @@ Repair execution sequence: **select -> preview -> check eligibility and conflict
 | 2026-12-08 | `Results/` contains disposable audit output only; persistent local CVE backups and candidates live in `State/`. | Operators must be able to clear Results without losing catalog history or review work. |
 | 2026-12-08 | Development stays local; `VERSION` and GitHub publication are unchanged. | Publication and version changes are separate decisions. |
 | 2026-12-08 | Publish the reviewed local changes as 0.1.2. | Version and GitHub publication were explicitly requested after local validation. |
+| 2026-12-08 | Add the MIT License to the public project and subsequent packages. | Permit reuse with preservation of the copyright and license notice. |
 | 2026-12-08 | A single root launcher requests Windows administrator elevation and falls back to USER only when elevation cannot be started or is not granted. | One-click operation must retain coverage clarity and avoid a duplicate audit after an ADMIN run fails. |
 
 ## Open inputs for implementation

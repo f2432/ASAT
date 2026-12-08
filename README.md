@@ -6,6 +6,10 @@ ASAT does not run exploits or apply automatic fixes. Rules and CVE data are sepa
 
 Read the [user guide](USER-GUIDE.md) before running ASAT on a real computer.
 
+## License
+
+ASAT is released under the [MIT License](LICENSE). Copyright (c) 2026 Nuno Pereira.
+
 ## Get ASAT
 
 Choose a download:
