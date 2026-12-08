@@ -1,6 +1,81 @@
-{
-  "schema": 1,
-  "version": "2026-12-06.0",
-  "updated": "2026-12-06",
-  "entries": []
+﻿{
+    "schema":  1,
+    "version":  "2026-12-08.3",
+    "updated":  "2026-12-08",
+    "scope":  "Small reviewed Windows application sample; not comprehensive CVE coverage.",
+    "entries":  [
+                    {
+                        "cve":  "CVE-2025-0411",
+                        "publisher":  "Igor Pavlov",
+                        "product":  "7-Zip",
+                        "displayNameRegex":  "^7-Zip(?: (?\u003cversion\u003e[0-9]{1,2}\\.[0-9]{2}))?(?: \\((?:x64|x86|arm64)(?: edition)?\\))?$",
+                        "minVersion":  "24.08",
+                        "fixedVersion":  "24.09",
+                        "severity":  "High",
+                        "cvss":  "7.0",
+                        "kev":  null,
+                        "epss":  null,
+                        "reviewedAt":  "2026-12-08",
+                        "conditions":  "Windows; user must open or extract a crafted nested archive. Confirm the Mark-of-the-Web scenario in the advisory.",
+                        "rangeNote":  "This conservative entry covers 24.08 only. Older versions are unresolved by this entry.",
+                        "reference":  "https://www.zerodayinitiative.com/advisories/ZDI-25-045/",
+                        "fixReference":  "https://www.7-zip.org/history.txt"
+                    },
+                    {
+                        "cve":  "CVE-2025-12725",
+                        "publisher":  "Google LLC",
+                        "product":  "Google Chrome",
+                        "minVersion":  "142.0.7444.0",
+                        "fixedVersion":  "142.0.7444.134",
+                        "severity":  "High",
+                        "cvss":  null,
+                        "kev":  null,
+                        "epss":  null,
+                        "reviewedAt":  "2026-12-08",
+                        "conditions":  "Windows Stable channel; WebGPU issue listed in Google\u0027s desktop security release. Confirm channel and applicability with Google.",
+                        "rangeNote":  "This conservative entry covers the Windows 142.0.7444 branch before build 134; other branches are unresolved by this entry.",
+                        "reference":  "https://chromereleases.googleblog.com/2025/11/stable-channel-update-for-desktop.html",
+                        "fixReference":  "https://chromereleases.googleblog.com/2025/11/stable-channel-update-for-desktop.html"
+                    },
+                    {
+                        "cve":  "CVE-2025-60711",
+                        "publisher":  "Microsoft Corporation",
+                        "product":  "Microsoft Edge",
+                        "minVersion":  "142.0.3595.0",
+                        "fixedVersion":  "142.0.3595.53",
+                        "severity":  "Medium",
+                        "cvss":  null,
+                        "kev":  null,
+                        "epss":  null,
+                        "reviewedAt":  "2026-12-08",
+                        "conditions":  "Microsoft Edge Stable on Windows. Confirm edition, channel and advisory conditions with Microsoft. This entry does not cover WebView2 Runtime or Extended Stable.",
+                        "rangeNote":  "Conservative entry for the 142.0.3595 Stable branch before build 53; older branches are unresolved.",
+                        "reference":  "https://msrc.microsoft.com/update-guide/vulnerability/CVE-2025-60711",
+                        "fixReference":  "https://learn.microsoft.com/en-us/deployedge/microsoft-edge-relnotes-security"
+                    },
+                    {
+                        "cve":  "CVE-2025-51602",
+                        "publisher":  "VideoLAN",
+                        "product":  "VLC media player",
+                        "minVersion":  "3.0.0",
+                        "fixedVersion":  "3.0.22",
+                        "severity":  "Medium",
+                        "cvss":  null,
+                        "kev":  null,
+                        "epss":  null,
+                        "reviewedAt":  "2026-12-08",
+                        "conditions":  "VLC 3.0 on Windows; a crafted MMS response or malicious media stream can cause a denial of service. Confirm the installed build and vendor bulletin.",
+                        "rangeNote":  "Reviewed 3.0 branch before 3.0.22; this entry does not classify older major versions or VLC forks.",
+                        "reference":  "https://www.videolan.org/security/sb-vlc3022.html",
+                        "fixReference":  "https://www.videolan.org/security/sb-vlc3022.html"
+                    }
+                ],
+    "lastChange":  {
+                       "action":  "Add",
+                       "cve":  "CVE-2025-51602",
+                       "product":  "VLC media player",
+                       "changedAtUtc":  "2026-12-08T12:23:55.6585764Z",
+                       "previousVersion":  "2026-12-08.2",
+                       "advisory":  "https://www.videolan.org/security/sb-vlc3022.html"
+                   }
 }

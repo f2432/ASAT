@@ -1,4 +1,4 @@
-#requires -Version 5.1
+﻿#requires -Version 5.1
 [CmdletBinding()]
 param(
     [Parameter(Mandatory=$true)][ValidateSet('current','stable')][string]$Channel,
@@ -33,9 +33,12 @@ $checksumPath = $zipPath + '.sha256'
 if (Test-Path -LiteralPath $zipPath) { throw ('Output already exists: ' + $zipPath) }
 try {
     New-Item -ItemType Directory -Path $package -Force | Out-Null
-    $files = @(& git -C $sourceRoot ls-files)
-    if ($LASTEXITCODE -ne 0 -or $files.Count -eq 0) { throw 'Unable to list tracked source files.' }
-    $files = @($files | Where-Object { $_ -notmatch '^(\.github/|tools/|tests/)' -and $_ -ne '.gitignore' })
+    $files = @(& git -C $sourceRoot ls-files --cached --others --exclude-standard)
+    if ($LASTEXITCODE -ne 0 -or $files.Count -eq 0) { throw 'Unable to list source files.' }
+    $files = @($files | Where-Object {
+        $_ -notmatch '^(\.github/|tools/|tests/)' -and $_ -ne '.gitignore' -and
+        (Test-Path -LiteralPath (Join-Path $sourceRoot $_) -PathType Leaf)
+    })
     foreach ($relative in $files) {
         $source = Join-Path $sourceRoot $relative
         if (-not (Test-Path -LiteralPath $source -PathType Leaf)) { throw ('Tracked file missing: ' + $relative) }
@@ -43,7 +46,7 @@ try {
         New-Item -ItemType Directory -Path (Split-Path -Parent $target) -Force | Out-Null
         Copy-Item -LiteralPath $source -Destination $target -ErrorAction Stop
     }
-    if (-not (Test-Path -LiteralPath (Join-Path $package 'ASAT.ps1')) -or -not (Test-Path -LiteralPath (Join-Path $package 'VERSION'))) { throw 'Required runtime files are missing.' }
+    if (-not (Test-Path -LiteralPath (Join-Path $package 'Scripts\ASAT.ps1')) -or -not (Test-Path -LiteralPath (Join-Path $package 'Scripts\Start-ASAT.ps1')) -or -not (Test-Path -LiteralPath (Join-Path $package 'Scripts\CveEngine.psm1')) -or -not (Test-Path -LiteralPath (Join-Path $package 'Scripts\WindowsUpdates.psm1')) -or -not (Test-Path -LiteralPath (Join-Path $package 'Scripts\Manage-ASATCve.ps1')) -or -not (Test-Path -LiteralPath (Join-Path $package 'Scripts\Get-ASATCveCandidate.ps1')) -or -not (Test-Path -LiteralPath (Join-Path $package 'Run-ASAT.cmd')) -or -not (Test-Path -LiteralPath (Join-Path $package 'VERSION'))) { throw 'Required runtime files are missing.' }
     $buildInfo = [ordered]@{
         schema=1; toolkitVersion=$version; buildId=$buildId; channel=$Channel;
         commit=$commit; builtAtUtc=[DateTime]::UtcNow.ToString('o')

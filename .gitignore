@@ -1,5 +1,6 @@
 # Local audit output and investigation data
 Results/
+State/
 dist/
 *.evtx
 *.zip
