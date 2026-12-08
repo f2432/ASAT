@@ -3,11 +3,19 @@
 param(
     [Parameter(Mandatory=$true)][ValidateSet('current','stable')][string]$Channel,
     [Parameter(Mandatory=$true)][ValidatePattern('^[0-9a-fA-F]{40}$')][string]$Commit,
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot '..\dist')
+    [string]$OutputDirectory = ''
 )
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($OutputDirectory)) { $OutputDirectory = Join-Path $PSScriptRoot '..\dist' }
+function Get-Sha256 {
+    param([Parameter(Mandatory=$true)][string]$Path)
+    $stream = [IO.File]::OpenRead($Path)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-','') }
+    finally { $sha.Dispose(); $stream.Dispose() }
+}
 $sourceRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 $version = (Get-Content -LiteralPath (Join-Path $sourceRoot 'VERSION') -Raw -Encoding UTF8).Trim()
 if ($version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION must contain a semantic version such as 0.1.0.' }
@@ -43,12 +51,12 @@ try {
     $utf8 = New-Object Text.UTF8Encoding($false)
     [IO.File]::WriteAllText((Join-Path $package 'BUILD-INFO.json'),($buildInfo | ConvertTo-Json -Depth 4),$utf8)
     $manifest = @(Get-ChildItem -LiteralPath $package -Recurse -File -Force | Sort-Object FullName | ForEach-Object {
-        [pscustomobject]@{Path=$_.FullName.Substring($package.Length+1); SHA256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash; Bytes=$_.Length}
+        [pscustomobject]@{Path=$_.FullName.Substring($package.Length+1); SHA256=(Get-Sha256 -Path $_.FullName); Bytes=$_.Length}
     })
     $manifest | Export-Csv -LiteralPath (Join-Path $package 'MANIFEST-SHA256.csv') -NoTypeInformation -Encoding UTF8
     Add-Type -AssemblyName System.IO.Compression.FileSystem
     [IO.Compression.ZipFile]::CreateFromDirectory($stage,$zipPath,[IO.Compression.CompressionLevel]::Optimal,$false)
-    $zipHash = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+    $zipHash = (Get-Sha256 -Path $zipPath).ToLowerInvariant()
     [IO.File]::WriteAllText($checksumPath,($zipHash + '  ' + $assetName + [Environment]::NewLine),$utf8)
     Write-Output ('Build: ' + $buildId)
     Write-Output ('Archive: ' + $zipPath)

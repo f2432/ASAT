@@ -3,12 +3,13 @@
 param(
     [ValidateSet('Quick','Full','Investigation')][string]$AuditProfile = 'Full',
     [ValidateSet('ADMIN','USER')][string]$Mode = 'USER',
-    [string]$OutputRoot = (Join-Path $PSScriptRoot 'Results'),
+    [string]$OutputRoot = '',
     [switch]$CollectEventLogs
 )
 
 Set-StrictMode -Version 2.0
 $ErrorActionPreference = 'Stop'
+if ([string]::IsNullOrWhiteSpace($OutputRoot)) { $OutputRoot = Join-Path $PSScriptRoot 'Results' }
 $script:Version = (Get-Content -LiteralPath (Join-Path $PSScriptRoot 'VERSION') -Raw -Encoding UTF8).Trim()
 if ($script:Version -notmatch '^\d+\.\d+\.\d+$') { throw 'VERSION must contain a semantic version such as 0.1.0.' }
 $script:BuildId = $script:Version + '+source'
@@ -31,6 +32,14 @@ $script:ModuleChecks = 0
 $script:ModuleErrors = 0
 $script:RunId = [guid]::NewGuid().ToString('N')
 $script:RunDir = Join-Path $OutputRoot ('ASAT_{0}_{1}' -f (Get-Date -Format 'yyyyMMdd_HHmmss'), $script:RunId.Substring(0,8))
+
+function Get-Sha256 {
+    param([Parameter(Mandatory=$true)][string]$Path)
+    $stream = [IO.File]::OpenRead($Path)
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return ([BitConverter]::ToString($sha.ComputeHash($stream))).Replace('-','') }
+    finally { $sha.Dispose(); $stream.Dispose() }
+}
 
 function Add-Finding {
     param([string]$Id,[string]$Title,[string]$Severity='Informational',[string]$Type='Information',
@@ -276,7 +285,7 @@ $modules['24 Permissions and executables'] = {
         $sig = $null
         try { $sig = (Get-AuthenticodeSignature -LiteralPath $_.FullName -ErrorAction Stop).Status.ToString() } catch { $sig = 'Undetermined' }
         $hash = ''
-        try { $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256 -ErrorAction Stop).Hash } catch { $script:ModuleErrors++ }
+        try { $hash = Get-Sha256 -Path $_.FullName } catch { $script:ModuleErrors++ }
         [pscustomobject]@{Path=$_.FullName; Length=$_.Length; Signature=$sig; SHA256=$hash}
     })
     foreach ($file in @($sample | Select-Object -First 10)) {
@@ -329,6 +338,6 @@ $html = @"
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ASAT - Audit</title><style>body{font:16px/1.5 Segoe UI,Arial,sans-serif;max-width:1200px;margin:auto;padding:2rem;color:#1b2633;background:#f6f8fb}h1,h2{color:#123c55}.card{background:white;border:1px solid #d5dfe6;border-radius:10px;padding:1.2rem;margin:1rem 0}table{border-collapse:collapse;width:100%;background:white}th,td{text-align:left;padding:.6rem;border-bottom:1px solid #dce5eb;vertical-align:top}th{background:#e8f0f5}.note{border-left:4px solid #b45309;padding:1rem;background:#fff8e8;overflow-wrap:anywhere}td{overflow-wrap:anywhere}.wide{overflow-x:auto}</style></head><body><h1>AETP Security Audit Toolkit</h1><div class="card"><strong>$(Html $env:COMPUTERNAME)</strong> · $(Html $AuditProfile) / $(Html $Mode)<br>$(Html ($script:Started.ToString('o'))) · Build $(Html $script:BuildId)<br>Source commit: $(Html $script:SourceCommit)<br>CVE catalog: $(Html $script:Cves.version), updated $(Html $script:Cves.updated)</div><p class="note">Coverage shows what could be queried. No alerts does not prove security. CVEs require confirmation of vendor conditions.</p><h2>Coverage</h2><table><thead><tr><th>Module</th><th>Status</th><th>Checks</th><th>Errors</th></tr></thead><tbody>$coverageRows</tbody></table><h2>Findings ($($findings.Count))</h2><div class="wide"><table><thead><tr><th>ID</th><th>Severity</th><th>Confidence</th><th>Type</th><th>Finding</th><th>Evidence</th><th>Product</th><th>Installed</th><th>Fixed</th><th>CVE</th><th>CVSS</th><th>KEV</th><th>EPSS</th><th>Recommendation</th><th>Reference</th></tr></thead><tbody>$findingRows</tbody></table></div></body></html>
 "@
 $html | Set-Content -LiteralPath (Join-Path $script:RunDir 'report.html') -Encoding UTF8
-$manifest = @(Get-ChildItem -LiteralPath $script:RunDir -File -Recurse | Where-Object Name -ne 'SHA256.csv' | ForEach-Object { [pscustomobject]@{Path=$_.FullName.Substring($script:RunDir.Length+1); SHA256=(Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash; Bytes=$_.Length} })
+$manifest = @(Get-ChildItem -LiteralPath $script:RunDir -File -Recurse | Where-Object Name -ne 'SHA256.csv' | ForEach-Object { [pscustomobject]@{Path=$_.FullName.Substring($script:RunDir.Length+1); SHA256=(Get-Sha256 -Path $_.FullName); Bytes=$_.Length} })
 $manifest | Export-Csv -LiteralPath (Join-Path $script:RunDir 'SHA256.csv') -NoTypeInformation -Encoding UTF8
 Write-Host ('ASAT completed. Results: ' + $script:RunDir)

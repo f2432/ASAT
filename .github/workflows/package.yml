@@ -62,6 +62,20 @@ jobs:
             if ((Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash -ne $row.SHA256) { throw ('Hash mismatch: ' + $row.Path) }
           }
 
+      - name: Smoke test default launch path
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $folder = Join-Path (Join-Path $env:RUNNER_TEMP 'asat-package-check') 'ASAT'
+          & (Join-Path $folder 'ASAT.ps1') -AuditProfile Quick -Mode USER
+          if (-not $?) { throw 'Quick USER audit failed to start.' }
+          $results = Join-Path $folder 'Results'
+          $report = Get-ChildItem -LiteralPath $results -Recurse -Filter audit.json -File | Select-Object -First 1
+          if ($null -eq $report) { throw 'Default Results folder did not receive an audit.' }
+          $audit = Get-Content -LiteralPath $report.FullName -Raw -Encoding UTF8 | ConvertFrom-Json
+          $build = Get-Content -LiteralPath (Join-Path $folder 'BUILD-INFO.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+          if ($audit.toolkitVersion -ne $build.toolkitVersion -or $audit.buildId -ne $build.buildId -or $audit.sourceCommit -ne $build.commit) { throw 'Audit build metadata does not match the package.' }
+
       - name: Publish current build
         if: github.ref == 'refs/heads/main'
         shell: pwsh
