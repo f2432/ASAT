@@ -58,13 +58,30 @@ function Get-ErrorDetail {
     return ('Exception={0}; Category={1}; HResult={2}' -f $Record.Exception.GetType().Name,$Record.CategoryInfo.Category,$Record.Exception.HResult)
 }
 function Check {
-    param([scriptblock]$Action,[string]$Label)
-    try { $value = & $Action; $script:ModuleChecks++; return ,$value }
+    param([scriptblock]$Action,[string]$Label,[switch]$List)
+    try {
+        if ($List) { $value = @(& $Action) } else { $value = & $Action }
+        $script:ModuleChecks++
+        return ,$value
+    }
     catch {
         $script:ModuleErrors++
         Add-Finding -Id 'ASAT-COVERAGE' -Title ('Unable to check: ' + $Label) -Severity 'Informational' -Type 'Coverage' -Confidence 'Confirmed' -Evidence (Get-ErrorDetail $_)
         return $null
     }
+}
+function Get-EventsOrNone {
+    param([hashtable]$Filter,[int]$MaxEvents)
+    try { Get-WinEvent -FilterHashtable $Filter -MaxEvents $MaxEvents -ErrorAction Stop }
+    catch {
+        if ($_.FullyQualifiedErrorId -like 'NoMatchingEventsFound*') { return }
+        throw
+    }
+}
+function Get-OptionalField {
+    param([object]$Object,[string]$Name)
+    if ($null -ne $Object -and $Object.PSObject.Properties[$Name]) { return [string]$Object.$Name }
+    return ''
 }
 function Get-Reg {
     param([string]$Path,[string]$Name)
@@ -139,7 +156,7 @@ $modules['01 Operating system'] = {
     }
 }
 $modules['02 Windows updates'] = {
-    $updates = Check { @(Get-HotFix -ErrorAction Stop | Select-Object HotFixID,InstalledOn) } 'update history'
+    $updates = Check { @(Get-HotFix -ErrorAction Stop | Select-Object HotFixID,InstalledOn) } 'update history' -List
     if ($null -ne $updates) {
         $script:Inventory.hotfixes = @($updates)
         $recent = @($updates | Where-Object { $_.InstalledOn -and $_.InstalledOn -gt (Get-Date).AddDays(-45) })
@@ -153,7 +170,7 @@ $modules['03 Installed software'] = {
         @(foreach ($path in @('HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*','HKLM:\SOFTWARE\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*','HKCU:\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*')) {
             Get-ItemProperty $path -ErrorAction SilentlyContinue | Where-Object { $_.PSObject.Properties['DisplayName'] -and $_.DisplayName } | Select-Object DisplayName,DisplayVersion,Publisher,InstallDate
         })
-    } 'installed software'
+    } 'installed software' -List
     if ($null -ne $apps) { $script:Inventory.software = @($apps | Sort-Object DisplayName,DisplayVersion -Unique) }
 }
 $modules['04 Reviewed CVE matches'] = {
@@ -171,24 +188,24 @@ $modules['04 Reviewed CVE matches'] = {
                 if (-not $installed -or -not $min -or -not $fixed) { continue }
                 $script:ModuleChecks++
                 if ($installed -ge $min -and $installed -lt $fixed) {
-                    Add-Finding -Id ('CVE-' + $entry.cve) -Title ('Potentially affected version: ' + $app.DisplayName) -Severity $entry.severity -Type 'Known vulnerability' -Confidence 'Possible' -Evidence ('Exact publisher/product/version match; installed version ' + $app.DisplayVersion + '. Confirm edition and conditions in the vendor advisory.') -Recommendation ('Confirm applicability and update to ' + $entry.fixedVersion + ' or later.') -Reference $entry.reference -Cve $entry.cve -Product $app.DisplayName -Installed $app.DisplayVersion -Fixed $entry.fixedVersion -Cvss $entry.cvss -Kev $entry.kev -Epss $entry.epss
+                    Add-Finding -Id ('CVE-' + $entry.cve) -Title ('Potentially affected version: ' + $app.DisplayName) -Severity $entry.severity -Type 'Known vulnerability' -Confidence 'Possible' -Evidence ('Exact publisher/product/version match; installed version ' + $app.DisplayVersion + '. Confirm edition and conditions in the vendor advisory.') -Recommendation ('Confirm applicability and update to ' + $entry.fixedVersion + ' or later.') -Reference $entry.reference -Cve $entry.cve -Product $app.DisplayName -Installed $app.DisplayVersion -Fixed $entry.fixedVersion -Cvss (Get-OptionalField $entry 'cvss') -Kev (Get-OptionalField $entry 'kev') -Epss (Get-OptionalField $entry 'epss')
                 }
             }
         }
     }
 }
 $modules['05 Antivirus'] = {
-    $av = Check { @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop | Select-Object displayName,productState) } 'antivirus products'
+    $av = Check { @(Get-CimInstance -Namespace root/SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction Stop | Select-Object displayName,productState) } 'antivirus products' -List
     if ($null -ne $av) { $script:Inventory.antivirus = @($av); Rule 'AV-NONE' ($av.Count -eq 0) 'No product reported by SecurityCenter2.' }
     $defender = Check { Get-MpComputerStatus -ErrorAction Stop | Select-Object AMServiceEnabled,AntivirusEnabled,RealTimeProtectionEnabled,AntivirusSignatureLastUpdated } 'Microsoft Defender status'
     if ($defender) { $script:Inventory.defender = $defender; Rule 'AV-REALTIME' ($defender.AntivirusEnabled -and -not $defender.RealTimeProtectionEnabled) 'Defender real-time protection is disabled.' }
 }
 $modules['06 Firewall'] = {
-    $fw = Check { @(Get-NetFirewallProfile -ErrorAction Stop | Select-Object Name,Enabled,DefaultInboundAction) } 'firewall profiles'
+    $fw = Check { @(Get-NetFirewallProfile -ErrorAction Stop | Select-Object Name,Enabled,DefaultInboundAction) } 'firewall profiles' -List
     if ($null -ne $fw) { $script:Inventory.firewall = @($fw); foreach ($p in $fw) { Rule 'FW-OFF' (-not $p.Enabled) ('Profile: ' + $p.Name) } }
 }
 $modules['07 BitLocker'] = {
-    $vols = Check { @(Get-BitLockerVolume -ErrorAction Stop | Select-Object MountPoint,VolumeStatus,ProtectionStatus,EncryptionPercentage) } 'BitLocker volumes'
+    $vols = Check { @(Get-BitLockerVolume -ErrorAction Stop | Select-Object MountPoint,VolumeStatus,ProtectionStatus,EncryptionPercentage) } 'BitLocker volumes' -List
     if ($null -ne $vols) { $script:Inventory.bitlocker = @($vols); foreach ($v in $vols) { if ($v.MountPoint -eq $env:SystemDrive) { Rule 'ENC-SYSTEM' ($v.ProtectionStatus -ne 'On') ('System volume: ' + $v.ProtectionStatus) } } }
 }
 $modules['08 UAC and elevation'] = {
@@ -214,44 +231,44 @@ $modules['11 WinRM and remote access'] = {
     if ($svc) { $script:Inventory.winrm = $svc; Rule 'REMOTE-WINRM' ($svc.Status -eq 'Running') 'WinRM is running; confirm need and network restrictions.' }
 }
 $modules['12 Local administrators'] = {
-    $admins = Check { @(Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction Stop | Select-Object Name,ObjectClass,PrincipalSource) } 'Administrators group'
+    $admins = Check { @(Get-LocalGroupMember -SID 'S-1-5-32-544' -ErrorAction Stop | Select-Object Name,ObjectClass,PrincipalSource) } 'Administrators group' -List
     if ($null -ne $admins) { $script:Inventory.localAdministrators = @($admins | ForEach-Object { [pscustomobject]@{Type=$_.ObjectClass; Source=$_.PrincipalSource; NameHash=(([BitConverter]::ToString(([Security.Cryptography.SHA256]::Create()).ComputeHash([Text.Encoding]::UTF8.GetBytes($_.Name)))).Replace('-','').Substring(0,12)) } }); Rule 'ADMIN-MANY' ($admins.Count -gt 3) ('Member count: ' + $admins.Count + '; names omitted from the report.') }
 }
 $modules['13 Local accounts'] = {
-    $accounts = Check { @(Get-LocalUser -ErrorAction Stop | Select-Object Enabled,PasswordRequired,PasswordExpires,LastLogon) } 'local accounts'
+    $accounts = Check { @(Get-LocalUser -ErrorAction Stop | Select-Object Enabled,PasswordRequired,PasswordExpires,LastLogon) } 'local accounts' -List
     if ($null -ne $accounts) { $script:Inventory.localAccounts = [pscustomobject]@{Total=$accounts.Count; Enabled=@($accounts | Where-Object Enabled).Count}; Rule 'ACCOUNT-NOPASS' (@($accounts | Where-Object { $_.Enabled -and -not $_.PasswordRequired }).Count -gt 0) 'An enabled account does not require a password; identity omitted.' }
 }
 $modules['14 Services'] = {
-    $services = Check { @(Get-CimInstance Win32_Service -ErrorAction Stop | Select-Object Name,State,StartMode,PathName,StartName) } 'services'
+    $services = Check { @(Get-CimInstance Win32_Service -ErrorAction Stop | Select-Object Name,State,StartMode,PathName,StartName) } 'services' -List
     if ($null -ne $services) {
         $script:Inventory.services = @($services | Select-Object Name,State,StartMode,PathName)
-        foreach ($s in $services) { if ($s.StartMode -eq 'Auto' -and $s.PathName -match '^\S+\s+[^"/]' -and $s.PathName -match 'Program Files') { Add-Finding -Id 'SVC-PATH' -Title 'Service path requires review' -Severity 'Low' -Type 'Exposure' -Confidence 'Possible' -Evidence ($s.Name + ': unquoted path; confirm folder permissions.') -Recommendation 'Review the path and permissions with the software owner.' } }
+        foreach ($s in $services) { if ($s.StartMode -eq 'Auto' -and $s.PathName -notmatch '^\s*"' -and $s.PathName -match '^\S+\s+[^"/]' -and $s.PathName -match 'Program Files') { Add-Finding -Id 'SVC-PATH' -Title 'Service path requires review' -Severity 'Low' -Type 'Exposure' -Confidence 'Possible' -Evidence ($s.Name + ': unquoted path; confirm folder permissions.') -Recommendation 'Review the path and permissions with the software owner.' } }
     }
 }
 $modules['15 Processes'] = {
-    $procs = Check { @(Get-CimInstance Win32_Process -ErrorAction Stop | Select-Object ProcessId,Name,ExecutablePath) } 'processes'
+    $procs = Check { @(Get-CimInstance Win32_Process -ErrorAction Stop | Select-Object ProcessId,Name,ExecutablePath) } 'processes' -List
     if ($null -ne $procs) { $script:Inventory.processes = @($procs | Select-Object ProcessId,Name,ExecutablePath) }
 }
 $modules['16 Startup'] = {
-    $startup = Check { @(Get-CimInstance Win32_StartupCommand -ErrorAction Stop | Select-Object Name,Command,Location) } 'startup entries'
+    $startup = Check { @(Get-CimInstance Win32_StartupCommand -ErrorAction Stop | Select-Object Name,Command,Location) } 'startup entries' -List
     if ($null -ne $startup) { $script:Inventory.startup = @($startup) }
 }
 $modules['17 Scheduled tasks'] = {
-    $tasks = Check { @(Get-ScheduledTask -ErrorAction Stop | Select-Object TaskName,TaskPath,State) } 'scheduled tasks'
+    $tasks = Check { @(Get-ScheduledTask -ErrorAction Stop | Select-Object TaskName,TaskPath,State) } 'scheduled tasks' -List
     if ($null -ne $tasks) { $script:Inventory.tasks = @($tasks) }
 }
 $modules['18 Listening ports'] = {
-    $ports = Check { @(Get-NetTCPConnection -State Listen -ErrorAction Stop | Select-Object LocalAddress,LocalPort,OwningProcess) } 'listening TCP ports'
+    $ports = Check { @(Get-NetTCPConnection -State Listen -ErrorAction Stop | Select-Object LocalAddress,LocalPort,OwningProcess) } 'listening TCP ports' -List
     if ($null -ne $ports) { $script:Inventory.listeners = @($ports) }
 }
 $modules['19 Network and proxy'] = {
-    $adapters = Check { @(Get-NetAdapter -ErrorAction Stop | Where-Object Status -eq 'Up' | Select-Object Name,InterfaceDescription,Status) } 'active network adapters'
+    $adapters = Check { @(Get-NetAdapter -ErrorAction Stop | Where-Object Status -eq 'Up' | Select-Object Name,InterfaceDescription,Status) } 'active network adapters' -List
     if ($null -ne $adapters) { $script:Inventory.adapters = @($adapters) }
     $proxy = Check { Get-Reg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' 'ProxyEnable' } 'user proxy'
     if ($null -ne $proxy) { $script:Inventory.proxyEnabled = ([int]$proxy -eq 1) }
 }
 $modules['20 Hosts file'] = {
-    $hosts = Check { @(Get-Content -LiteralPath (Join-Path $env:SystemRoot 'System32\drivers\etc\hosts') -ErrorAction Stop | Where-Object { $_.Trim() -and -not $_.Trim().StartsWith('#') }) } 'hosts file'
+    $hosts = Check { @(Get-Content -LiteralPath (Join-Path $env:SystemRoot 'System32\drivers\etc\hosts') -ErrorAction Stop | Where-Object { $_.Trim() -and -not $_.Trim().StartsWith('#') }) } 'hosts file' -List
     if ($null -ne $hosts) { $script:Inventory.hostsActiveLines = $hosts.Count; Rule 'HOSTS-ENTRIES' ($hosts.Count -gt 0) ('Active entries: ' + $hosts.Count + '; content omitted for privacy.') }
 }
 $modules['21 Browsers'] = {
@@ -270,14 +287,14 @@ $modules['22 Event channels'] = {
     $script:Inventory.eventChannels = $channels
 }
 $modules['23 Authentication events'] = {
-    $events = Check { @(Get-WinEvent -FilterHashtable @{LogName='Security'; Id=4625; StartTime=(Get-Date).AddDays(-7)} -MaxEvents 500 -ErrorAction Stop | Select-Object TimeCreated,Id) } 'failed logons in the last 7 days'
+    $events = Check { @(Get-EventsOrNone -Filter @{LogName='Security'; Id=4625; StartTime=(Get-Date).AddDays(-7)} -MaxEvents 500 | Select-Object TimeCreated,Id) } 'failed logons in the last 7 days' -List
     if ($null -ne $events) { $script:Inventory.failedLogons7d = $events.Count; Rule 'AUTH-FAILURES' ($events.Count -ge 25) ('At least ' + $events.Count + ' event 4625 records; read limit 500. Investigate context.') }
 }
 $modules['24 Permissions and executables'] = {
     $paths = @($env:ProgramFiles,${env:ProgramFiles(x86)}) | Where-Object { $_ -and (Test-Path -LiteralPath $_) }
     $sample = @()
     foreach ($path in $paths) {
-        $files = Check { @(Get-ChildItem -LiteralPath $path -Filter '*.exe' -File -ErrorAction Stop | Select-Object -First 100 FullName,Length) } ('executables in ' + $path)
+        $files = Check { @(Get-ChildItem -LiteralPath $path -Filter '*.exe' -File -ErrorAction Stop | Select-Object -First 100 FullName,Length) } ('executables in ' + $path) -List
         if ($null -ne $files) { $sample += $files }
     }
     $limit = if ($AuditProfile -eq 'Investigation') { 100 } else { 30 }
@@ -303,10 +320,10 @@ $modules['24 Permissions and executables'] = {
 }
 $modules['25 Indicators and timeline'] = {
     $since = if ($AuditProfile -eq 'Investigation') { (Get-Date).AddDays(-30) } else { (Get-Date).AddDays(-7) }
-    $events = Check { @(Get-WinEvent -FilterHashtable @{LogName='System'; Id=7045; StartTime=$since} -MaxEvents 100 -ErrorAction Stop | Select-Object TimeCreated,Id) } 'service installation events'
+    $events = Check { @(Get-EventsOrNone -Filter @{LogName='System'; Id=7045; StartTime=$since} -MaxEvents 100 | Select-Object TimeCreated,Id) } 'service installation events' -List
     if ($null -ne $events) { $script:Inventory.serviceInstallEvents = @($events); Rule 'IOC-SERVICE' ($events.Count -gt 0) ($events.Count.ToString() + ' service installations in the period; verify legitimacy.') }
     if ($AuditProfile -eq 'Investigation') {
-        $script:Inventory.timeline = @($events | Select-Object TimeCreated,Id)
+        $script:Inventory.timeline = if ($null -ne $events) { @($events | Select-Object TimeCreated,Id) } else { @() }
         if ($CollectEventLogs) {
             $dest = Join-Path $script:RunDir 'Artifacts'
             New-Item -ItemType Directory -Path $dest -Force | Out-Null
